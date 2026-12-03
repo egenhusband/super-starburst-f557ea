@@ -35,43 +35,37 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Fetch regional apartment basis info (households)
-        run: node scripts/update-apt-households.js
+      - name: Collect in chunks (commit after each chunk)
         env:
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
           KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
           APT_HOUSEHOLDS_SCOPE: noncapital
           APT_HOUSEHOLDS_OUTPUT: data/apt-households-regional.json
           APT_HOUSEHOLDS_MERGE_SUMMARY: '0'
-          APT_HOUSEHOLDS_PENDING_ONLY: '1'
           APT_HOUSEHOLDS_PRICED_ONLY: '1'
           APT_HOUSEHOLDS_FETCH_DETAIL: '0'
-          APT_HOUSEHOLDS_LIMIT: ${{ github.event.inputs.limit || '8000' }}
           APT_HOUSEHOLDS_CHECKPOINT_EVERY: '200'
-          APT_HOUSEHOLDS_LOG_EVERY: '500'
-
-      - name: Fill regional apartment locations
-        run: node scripts/update-apt-households.js
-        env:
-          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
-          APT_HOUSEHOLDS_SCOPE: noncapital
-          APT_HOUSEHOLDS_OUTPUT: data/apt-households-regional.json
-          APT_HOUSEHOLDS_MERGE_SUMMARY: '0'
-          APT_HOUSEHOLDS_PRICED_ONLY: '1'
-          APT_HOUSEHOLDS_LOCATION_ONLY: '1'
-
-      - name: Build regional map files
-        run: node scripts/update-apt-regional-map.js
-
-      - name: Commit regional data
+          APT_HOUSEHOLDS_LOG_EVERY: '250'
+          TOTAL_LIMIT: ${{ github.event.inputs.limit || '8000' }}
+          CHUNK: '1500'
         run: |
-          if git diff --quiet -- data/apt-households-regional.json data/apt-map-regional && [ -z "$(git ls-files --others --exclude-standard data/apt-households-regional.json data/apt-map-regional)" ]; then
-            echo "No regional data changes."
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/apt-households-regional.json data/apt-map-regional
-          git commit -m "Update regional apartment map data"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          done_count=0
+          deadline=$(( $(date +%s) + 270*60 ))
+          while [ "$done_count" -lt "$TOTAL_LIMIT" ] && [ "$(date +%s)" -lt "$deadline" ]; do
+            # 1) 세대수·주소 (남은 단지만)
+            APT_HOUSEHOLDS_PENDING_ONLY=1 APT_HOUSEHOLDS_LIMIT=$CHUNK node scripts/update-apt-households.js | tee /tmp/chunk.log
+            # 2) 좌표
+            APT_HOUSEHOLDS_LOCATION_ONLY=1 node scripts/update-apt-households.js | tail -2
+            # 3) 지도 파일
+            node scripts/update-apt-regional-map.js
+            # 4) 묶음마다 저장
+            git add data/apt-households-regional.json data/apt-map-regional
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Update regional apartment map data"
+              git pull -q --rebase origin main && git push -q origin HEAD:main
+            fi
+            done_count=$(( done_count + CHUNK ))
+            if grep -q "this run=0" /tmp/chunk.log; then echo "모든 단지 수집 완료"; break; fi
+          done
