@@ -1757,6 +1757,35 @@ function hydrateDashboardData(data) {
   allTradeData  = data.tradeData;
 }
 
+// 시장 상세(지표·차트·TOP 단지)는 지도 아래에 있으므로, 스크롤해서 보이기 직전에 데이터를 받는다.
+// 지도만 보는 사람은 실거래 요약(약 1MB)·단지 메타(약 1.1MB)를 받지 않는다.
+let dashboardDataLoadObserver = null;
+function whenDashboardContentNear(callback) {
+  const targets = ['dbPlaceholder', 'dbContent'].map(id => document.getElementById(id)).filter(Boolean);
+  if (typeof IntersectionObserver !== 'function' || !targets.length) {
+    callback();
+    return;
+  }
+  const root = document.querySelector('#dashboardScreen .db-wrap');
+  dashboardDataLoadObserver?.disconnect();
+  dashboardDataLoadObserver = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    dashboardDataLoadObserver.disconnect();
+    dashboardDataLoadObserver = null;
+    callback();
+  }, { root: root || null, rootMargin: '300px 0px' });
+  targets.forEach(target => dashboardDataLoadObserver.observe(target));
+}
+
+function scheduleDashboardDataLoad() {
+  if (typeof loadDashboardData !== 'function') return;
+  if (hasDashboardData()) {
+    loadDashboardData();
+    return;
+  }
+  whenDashboardContentNear(() => loadDashboardData());
+}
+
 function showDashboardData() {
   const loading = document.getElementById('dbLoading');
   const content = document.getElementById('dbContent');
@@ -1899,13 +1928,13 @@ function initDashboard() {
     hydrateMarketBundle(cached);
     aptTradeSummary = getAptTradesCache();
     showDashboardData();
-    preloadAptTrades().then(data => {
+    whenDashboardContentNear(() => preloadAptTrades().then(data => {
       aptTradeSummary = data;
       if (hasDashboardData()) showDashboardData();
-    }).catch(() => {});
+    }).catch(() => {}));
   } else {
     updateQueryUi();
-    loadDashboardData();
+    whenDashboardContentNear(() => loadDashboardData());
   }
 }
 

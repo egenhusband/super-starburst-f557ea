@@ -546,7 +546,8 @@
     if (typeof initDashboard === 'function') {
       if (screen && screen.innerHTML.trim() === '') initDashboard();
     }
-    if (typeof loadDashboardData === 'function') loadDashboardData();
+    if (typeof scheduleDashboardDataLoad === 'function') scheduleDashboardDataLoad();
+    else if (typeof loadDashboardData === 'function') loadDashboardData();
 
     app.classList.remove('screen-dashboard-active');
     app.classList.add('screen-transitioning', 'screen-from-calculator');
@@ -649,8 +650,8 @@
 <script src="vendor/supercluster.min.js?v=8.0.1"></script>
 <script src="map-cluster.js?v=20261203cluster"></script>
 <script src="map-regional.js?v=20261203regional"></script>
-<script src="dashboard.js?v=20261203regional"></script>
-<script src="dashboard-apt-search.js?v=20261122fav"></script>
+<script src="dashboard.js?v=20261203lite"></script>
+<script src="dashboard-apt-search.js?v=20261203lite"></script>
 <script src="app-shell.js?v=20261203regional"></script>
 <script>
   (function () {

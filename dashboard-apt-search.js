@@ -7,6 +7,8 @@ const DASHBOARD_APT_OFFICIAL_PRICE_META_URL = '/data/apt-official-price-meta.jso
 const DASHBOARD_APT_CONVENIENCE_META_URL = '/data/apt-convenience-meta.json?v=20260518a';
 const DASHBOARD_APT_RECOMMEND_INDEX_URL = '/data/apt-recommend-index.json?v=20260830recommend2';
 const DASHBOARD_APT_GRADE_INDEX_URL = '/data/apt-grade-index.json?v=20260908grade4';
+// 지도·검색용 경량 인덱스 (scripts/update-apt-search-index.js가 원본 9개 파일을 미리 합쳐 둔 것)
+const DASHBOARD_APT_SEARCH_INDEX_URL = '/data/apt-search-index.json';
 const DASHBOARD_APT_ANALYZE_URL = '/api/analyze-apt';
 const DASHBOARD_APT_SEARCH_CACHE_KEY = 'dashboard_apt_search_index_v23';
 const DASHBOARD_APT_SEARCH_CACHE_TTL = 6 * 60 * 60 * 1000;
@@ -110,10 +112,30 @@ function buildAptAnalysisPayload(entry, insight) {
   };
 }
 
+// 경량 인덱스에는 등급 근거(canonicalGradeData)가 없어서, 상세를 열 때 등급 파일을 한 번만 받아 채운다
+let dashboardAptGradeRecordsPromise = null;
+function loadDashboardAptGradeRecords() {
+  if (!dashboardAptGradeRecordsPromise) {
+    dashboardAptGradeRecordsPromise = fetch(DASHBOARD_APT_GRADE_INDEX_URL, { cache: 'no-cache' })
+      .then(res => (res.ok ? res.json() : { items: [] }))
+      .then(payload => new Map((payload?.items || []).filter(item => item?.kaptCode).map(item => [String(item.kaptCode), item])))
+      .catch(() => {
+        dashboardAptGradeRecordsPromise = null;
+        return new Map();
+      });
+  }
+  return dashboardAptGradeRecordsPromise;
+}
+
 async function fetchAptGrade(entry, insight, { force = false } = {}) {
   const key = getAptGradeKey(entry);
   if (!key) return null;
   if (!force && dashboardAptGradeCache.has(key)) return dashboardAptGradeCache.get(key);
+
+  if (entry && entry.canonicalGradeData === undefined && entry.kaptCode) {
+    const records = await loadDashboardAptGradeRecords();
+    entry.canonicalGradeData = records.get(String(entry.kaptCode)) || null;
+  }
 
   // 지도와 상세는 빌드 시 같은 kaptCode로 계산한 공통 등급을 우선 사용한다.
   // 이 레코드가 없는 단지만 기존 API 계산으로 보완한다.
@@ -687,9 +709,40 @@ function buildDashboardSearchIndex({ codeMap, households, trades, schools, stati
   return entries;
 }
 
+// 미리 합쳐 둔 경량 인덱스를 받아 원래 항목 모양으로 되돌린다. 실패하면 null (원본 합치기로 대체)
+async function fetchDashboardAptSearchIndexPrebuilt() {
+  try {
+    const res = await fetch(DASHBOARD_APT_SEARCH_INDEX_URL, { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const payload = await res.json();
+    const rows = Array.isArray(payload?.entries) ? payload.entries : [];
+    if (!rows.length) return null;
+    const meta = payload.meta || {};
+    const blank = {};
+    (meta.stringKeys || []).forEach(key => { blank[key] = ''; });
+    (meta.otherKeys || []).forEach(key => { blank[key] = null; });
+    return rows.map(row => {
+      const entry = { ...blank, ...row };
+      entry.id = row.id || row.kaptCode;
+      entry.areas = Array.isArray(row.areas) ? row.areas : [];
+      entry.gradeWithheld = Boolean(row.gradeWithheld);
+      entry.capitalMedianPricePerPyeong = meta.capitalMedianPricePerPyeong ?? null;
+      entry.searchTextNormalized = normalizePlaceToken([entry.aptName, entry.sigunguName, entry.umdName, entry.regionLabel, entry.kaptCode].filter(Boolean).join(' '));
+      entry.displayLocation = [entry.sigunguName, entry.umdName].filter(Boolean).join(' ');
+      entry.canonicalGradeData = undefined; // 상세에서 필요할 때 채움
+      return entry;
+    });
+  } catch (error) {
+    return null;
+  }
+}
+
 async function fetchDashboardAptSearchIndex() {
   const cached = getCache(DASHBOARD_APT_SEARCH_CACHE_KEY, DASHBOARD_APT_SEARCH_CACHE_TTL);
   if (cached?.entries?.length) return cached.entries;
+
+  const prebuilt = await fetchDashboardAptSearchIndexPrebuilt();
+  if (prebuilt) return prebuilt;
 
   const [schoolMetaRes, stationMetaRes, officialPriceRes, convenienceMetaRes, recommendationRes, gradeIndexRes, codeMapRes, householdsRes, trades] = await Promise.all([
     fetch(DASHBOARD_APT_SCHOOL_META_URL, { cache: 'no-cache' }).catch(() => null),
