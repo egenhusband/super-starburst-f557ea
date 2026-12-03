@@ -589,20 +589,18 @@
     window.setTimeout(() => { resultSlide.scrollTop = 0; }, 280);
   }
 
+  // DTI 기타부채 추정금리: 실제 금리가 아니라 "한국은행 예금은행 가계대출 가중평균금리(잔액 기준) + 1%p"
+  // (주택금융공사 보금자리론 업무처리기준 제5장). 2026년 9월 잔액 기준 4.58% + 1%p
+  const DTI_OTHER_DEBT_BASE_RATE = 4.58;
+  const DTI_OTHER_DEBT_RATE = DTI_OTHER_DEBT_BASE_RATE + 1;
+
+  // 기타대출 연간 이자 추정(만원) = 잔액 × 추정금리
   function calculateCurrentOtherLoanInterest() {
     const noneChecked = document.getElementById('otherLoanNone')?.checked;
     if (noneChecked) return 0;
     const principal = parseFloat(document.getElementById('otherLoanPrincipal')?.value) || 0;
-    const rate      = parseFloat(document.getElementById('otherLoanRate')?.value) || 0;
-    const yrs       = parseFloat(document.getElementById('otherLoanYears')?.value) || 0;
-    if (!(principal > 0 && rate > 0 && yrs > 0)) return 0;
-    const P = principal * 100000000;
-    const r = rate / 12 / 100;
-    const n = yrs * 12;
-    const monthly = (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
-    const annualPayment = monthly * 12;
-    const annualInterestWon = annualPayment - (P / n * 12);
-    return Math.round(annualInterestWon / 10000);
+    if (!(principal > 0)) return 0;
+    return Math.round(principal * 10000 * (DTI_OTHER_DEBT_RATE / 100));
   }
 
   function readFundInputValues() {
@@ -2708,6 +2706,9 @@
     if (copyEl) copyEl.textContent = copy;
     if (limitEl) limitEl.textContent = dtiLimitPct + '%';
     if (otherEl) otherEl.textContent = otherLoan > 0 ? '연 ' + otherLoan.toLocaleString() + '만원' : '없음';
+    if (copyEl && otherLoan > 0) {
+      copyEl.textContent += ` 기타대출 이자는 심사 기준처럼 실제 금리가 아니라 잔액에 연 ${DTI_OTHER_DEBT_RATE.toFixed(2)}%(한국은행 가계대출 평균금리 + 1%p)를 곱해 추정해요.`;
+    }
     if (beforeEl) beforeEl.textContent = formatLimit(beforeLimit);
     if (afterEl) afterEl.textContent = afterLimit;
     overlay.style.display = 'block';
@@ -4174,7 +4175,8 @@
     const n = years * 12;
     const repayMethod = method || 'annuity';
     if (repayMethod === 'equal-principal') {
-      const factor = ((1 / n) + r) * 12;
+      // 공식 기준: 상환기간 전체의 연평균 원리금 = P × (12/n) × (1 + r(n+1)/2)
+      const factor = (12 / n) * (1 + r * (n + 1) / 2);
       return factor > 0 ? allowedAnnual / factor : 0;
     }
     if (repayMethod === 'increasing') {
