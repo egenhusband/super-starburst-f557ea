@@ -4491,7 +4491,7 @@
     position: fixed;
     inset: 0;
     background: rgba(0,0,0,0.6);
-    z-index: 200;
+    z-index: 340;
   }
   .sch-sheet-overlay.open { display: block; }
   .sch-sheet {
@@ -4499,7 +4499,7 @@
     left: 0; right: 0; bottom: 0;
     background: var(--bg2);
     border-radius: 20px 20px 0 0;
-    z-index: 201;
+    z-index: 341;
     transform: translateY(100%);
     transition: transform 0.3s cubic-bezier(0.32,0.72,0,1);
     max-height: 88vh;
@@ -7369,7 +7369,7 @@
   display: none;
   position: fixed;
   inset: 0;
-  z-index: 240;
+  z-index: 342;
   background: var(--sheet-overlay-bg);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -7381,7 +7381,7 @@
   position: fixed;
   left: 50%;
   bottom: 0;
-  z-index: 241;
+  z-index: 343;
   width: min(100%, 430px);
   transform: translate(-50%, 100%);
   border-radius: 22px 22px 0 0;
@@ -7449,7 +7449,7 @@
   display: none;
   position: fixed;
   inset: 0;
-  z-index: 242;
+  z-index: 344;
 }
 .dti-sheet-overlay.open {
   display: block;
@@ -7460,7 +7460,7 @@
   position: fixed;
   left: 50%;
   bottom: 0;
-  z-index: 243;
+  z-index: 345;
   width: min(100%, 430px);
   transform: translate(-50%, 100%);
   border-radius: 22px 22px 0 0;
