@@ -8590,3 +8590,6 @@ body.result-conclusion-in-view .result-floating-summary {
 .app.has-tabbar #dashboardScreen .db-wrap { height: 100%; }
 /* 단지 시트가 열려 있을 땐 지도 위 버튼(철도·가격흐름·정책선)보다 위에 */
 .db-map-selection-sheet.is-visible { z-index: 6; }
+/* 확대 지도 단지 묶음 핀 */
+.db-map-area-overlay.is-cluster { min-width: 76px; border-color: rgba(45,212,191,.45); }
+.db-map-area-overlay.is-cluster strong { font-size: 12px; }

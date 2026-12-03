@@ -1039,7 +1039,20 @@ function createDashboardMapOverlay(kakao, item, mode) {
   const position = new kakao.maps.LatLng(Number(item.lat ?? item.location?.lat), Number(item.lng ?? item.location?.lng));
   const overlay = document.createElement('button');
   overlay.type = 'button';
-  overlay.className = mode === 'apartment' ? 'db-map-apartment-overlay' : 'db-map-area-overlay';
+  overlay.className = mode === 'apartment' && !item.isCluster ? 'db-map-apartment-overlay' : 'db-map-area-overlay';
+  if (item.isCluster) {
+    overlay.classList.add('is-cluster');
+    overlay.innerHTML = buildMapClusterOverlayHtml(item);
+    overlay.setAttribute('aria-label', `단지 ${item.count}개 묶음, 눌러서 확대`);
+    overlay.addEventListener('click', event => {
+      event.stopPropagation();
+      const current = dashboardApartmentMapState.map.getLevel();
+      const target = getMapClusterExpansionLevel(item.clusterId);
+      dashboardApartmentMapState.map.setCenter(position);
+      dashboardApartmentMapState.map.setLevel(Math.max(1, Math.min(current - 1, target ?? current - 1)));
+    });
+    return new kakao.maps.CustomOverlay({ position, content: overlay, yAnchor: 0.5, zIndex: 1 });
+  }
   if (mode === 'apartment') {
     const area = getDashboardMapRepresentativeArea(item) || {};
     overlay.innerHTML = `
@@ -1080,7 +1093,10 @@ function renderDashboardMapOverlays(items) {
   let overlayItems = [];
   if (mode === 'apartment') {
     const bounds = map.getBounds();
-    overlayItems = selectDashboardMapApartmentOverlays(items, bounds, map.getLevel())
+    const clustered = typeof selectMapClusteredOverlays === 'function'
+      ? selectMapClusteredOverlays(items, bounds, map.getLevel())
+      : null;
+    overlayItems = clustered || selectDashboardMapApartmentOverlays(items, bounds, map.getLevel())
       .map(item => ({ ...item, lat: item.location.lat, lng: item.location.lng }));
   } else {
     const groupKey = mode === 'region' ? 'regionKey' : mode === 'city' ? 'mapCity' : mode === 'district' ? 'mapDistrictKey' : 'umdName';
