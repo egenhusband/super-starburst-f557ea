@@ -55,7 +55,12 @@ jobs:
           deadline=$(( $(date +%s) + 270*60 ))
           while [ "$done_count" -lt "$TOTAL_LIMIT" ] && [ "$(date +%s)" -lt "$deadline" ]; do
             # 1) 세대수·주소 (남은 단지만)
-            APT_HOUSEHOLDS_PENDING_ONLY=1 APT_HOUSEHOLDS_LIMIT=$CHUNK node scripts/update-apt-households.js | tee /tmp/chunk.log
+            set +e
+            APT_HOUSEHOLDS_PENDING_ONLY=1 APT_HOUSEHOLDS_LIMIT=$CHUNK node scripts/update-apt-households.js > /tmp/chunk.log 2>&1
+            basis_code=$?
+            set -e
+            tail -5 /tmp/chunk.log
+            if [ "$basis_code" != "0" ] && [ "$basis_code" != "3" ]; then cat /tmp/chunk.log | tail -20; exit "$basis_code"; fi
             # 2) 좌표
             APT_HOUSEHOLDS_LOCATION_ONLY=1 node scripts/update-apt-households.js | tail -2
             # 3) 지도 파일
@@ -67,6 +72,7 @@ jobs:
               git pull -q --rebase origin main && git push -q origin HEAD:main
             fi
             done_count=$(( done_count + CHUNK ))
+            if [ "$basis_code" = "3" ]; then echo "공공데이터 일일 호출 한도 도달: 내일 이어서 수집"; break; fi
             if grep -q "this run=0" /tmp/chunk.log; then echo "모든 단지 수집 완료"; break; fi
           done
 

@@ -394,6 +394,11 @@ async function main() {
 
     try {
       const basisPayload = await fetchJson(buildBasisUrl(match.kaptCode));
+      // 공공데이터포털은 한도 초과 등을 HTTP 200 + resultCode로 돌려주기도 한다
+      const resultCode = String(basisPayload?.response?.header?.resultCode ?? '00');
+      if (!['00', '000', '03'].includes(resultCode)) {
+        throw new Error(`AptBasisInfoService resultCode ${resultCode} ${basisPayload?.response?.header?.resultMsg || ''}`);
+      }
       const detailPayload = FETCH_DETAIL
         ? await fetchJson(buildDetailUrl(match.kaptCode))
         : null;
@@ -435,6 +440,14 @@ async function main() {
       console.warn(
         `[apt-households] skip ${target.sigunguName} ${target.umdName} ${target.aptName}: ${error.message}`,
       );
+      // 일일 호출 한도 초과: 받은 데까지 저장하고 종료 코드 3으로 멈춘다 (다음 날 이어서)
+      if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS|resultCode 22|failed: 429/.test(error.message)) {
+        failedTargets.pop();
+        console.warn('[apt-households] 일일 호출 한도 초과: 여기까지 저장하고 멈춥니다.');
+        await writeCheckpoint({ outputPath, summaryPath, summary, householdEntries, matchedTargets, fetchedCount, failedTargets });
+        process.exitCode = 3;
+        break;
+      }
       // 처음부터 연속으로 실패하면(서비스 주소·키 문제) 몇 시간 헛돌지 않고 바로 멈춘다
       if (fetchedCount === 0 && failedTargets.length >= 25) {
         throw new Error(`첫 ${failedTargets.length}건이 모두 실패해 중단합니다. 마지막 오류: ${error.message.slice(0, 160)}`);
