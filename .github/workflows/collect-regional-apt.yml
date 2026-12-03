@@ -63,9 +63,10 @@ jobs:
             # 4) 묶음마다 저장
             git add data/apt-households-regional.json data/apt-map-regional
             if ! git diff --cached --quiet; then
-              git commit -q -m "Update regional apartment map data"
+              git commit -q -m "Update regional apartment map data [skip netlify]"
               git pull -q --rebase origin main && git push -q origin HEAD:main
             fi
             done_count=$(( done_count + CHUNK ))
             if grep -q "this run=0" /tmp/chunk.log; then echo "모든 단지 수집 완료"; break; fi
           done
+
