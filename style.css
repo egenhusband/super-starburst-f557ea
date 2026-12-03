@@ -8593,3 +8593,5 @@ body.result-conclusion-in-view .result-floating-summary {
 /* 확대 지도 단지 묶음 핀 */
 .db-map-area-overlay.is-cluster { min-width: 76px; border-color: rgba(45,212,191,.45); }
 .db-map-area-overlay.is-cluster strong { font-size: 12px; }
+/* 지방 단지 시트 안내 */
+.db-map-sheet-regional-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-3); color: var(--label3); font-size: 11px; line-height: 1.5; }

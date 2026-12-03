@@ -118,8 +118,9 @@
       region: item.regionLabel || '',
       grade: item.gradeWithheld ? '' : (item.grade || ''),
       households: Number(item.householdCount) || null,
-      lat: Number(item.lat) || null,
-      lng: Number(item.lng) || null,
+      lat: Number(item.lat ?? item.location?.lat) || null,
+      lng: Number(item.lng ?? item.location?.lng) || null,
+      ...(item.isRegional ? { regional: true, regionKey: item.regionKey } : {}),
     };
   }
 
@@ -362,6 +363,11 @@
   function openSavedApartment(kaptCode) {
     closeSaved();
     if (typeof showDashboard === 'function') showDashboard();
+    const saved = store()?.get('apartment', kaptCode);
+    if (saved?.payload?.regional && typeof openMapRegionalApartment === 'function') {
+      setTimeout(() => { openMapRegionalApartment(saved.payload); setTimeout(syncTabbar, 600); }, 620);
+      return;
+    }
     setTimeout(() => {
       if (typeof openDashboardMapApartmentDetail === 'function') openDashboardMapApartmentDetail(kaptCode);
       setTimeout(syncTabbar, 600);

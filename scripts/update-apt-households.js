@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 const fs = require('fs/promises');
+const fsSync = require('fs');
 const path = require('path');
 const { loadEnvLocal } = require('./lib/load-env-local');
 const { normalizeText, normalizeUmd, findBestCodeMapMatch } = require('./lib/apt-code-match');
@@ -25,6 +26,12 @@ const REFRESH_EXISTING = process.env.APT_HOUSEHOLDS_REFRESH_EXISTING === '1';
 const CHECKPOINT_EVERY = Math.max(1, Number(process.env.APT_HOUSEHOLDS_CHECKPOINT_EVERY || 50));
 const LOCATION_ONLY = process.env.APT_HOUSEHOLDS_LOCATION_ONLY === '1';
 const LOCATION_DELAY_MS = Math.max(0, Number(process.env.APT_HOUSEHOLDS_LOCATION_DELAY_MS || 120));
+// 지방(수도권 외) 수집은 별도 파일에 쌓고 apt-trades-summary.json에는 합치지 않는다 (사용자 다운로드 크기 유지)
+const MERGE_SUMMARY = process.env.APT_HOUSEHOLDS_MERGE_SUMMARY !== '0';
+// 이미 받은 단지는 건너뛰고 남은 단지 중에서 LIMIT만큼 처리 (매일 이어서 수집)
+const PENDING_ONLY = process.env.APT_HOUSEHOLDS_PENDING_ONLY === '1';
+// 실거래가 파일이 있는 단지만 (지도에 올릴 수 있는 단지만 수집해 호출 수를 줄인다)
+const PRICED_ONLY = process.env.APT_HOUSEHOLDS_PRICED_ONLY === '1';
 const ADDRESS_SEARCH_URL = 'https://dapi.kakao.com/v2/local/search/address.json';
 const KEYWORD_SEARCH_URL = 'https://dapi.kakao.com/v2/local/search/keyword.json';
 
@@ -169,12 +176,18 @@ function isInScope(entry) {
   if (SCOPE === 'seoul') return entry.as1 === '서울특별시';
   if (SCOPE === 'gyeonggi') return entry.as1 === '경기도';
   if (SCOPE === 'capital') return entry.as1 === '서울특별시' || entry.as1 === '경기도';
+  if (SCOPE === 'noncapital') return Boolean(entry.as1) && entry.as1 !== '서울특별시' && entry.as1 !== '경기도';
   return true;
+}
+
+function hasAreaPriceFile(kaptCode) {
+  return fsSync.existsSync(path.join(process.cwd(), 'data', 'apt-area-prices', `${kaptCode}.json`));
 }
 
 function extractTargetsFromCodeMap(codeMapItems) {
   return codeMapItems
     .filter(isInScope)
+    .filter(item => !PRICED_ONLY || hasAreaPriceFile(item.kaptCode))
     .map(item => ({
       match: item,
       target: {
@@ -299,12 +312,12 @@ async function writeCheckpoint({
     entries: householdEntries,
   };
 
-  const mergedSummary = mergeHouseholdsIntoSummary(summary, householdMap);
-
-  await Promise.all([
-    fs.writeFile(outputPath, `${JSON.stringify(householdsPayload)}\n`, 'utf8'),
-    fs.writeFile(summaryPath, `${JSON.stringify(mergedSummary)}\n`, 'utf8'),
-  ]);
+  const writes = [fs.writeFile(outputPath, `${JSON.stringify(householdsPayload)}\n`, 'utf8')];
+  if (MERGE_SUMMARY) {
+    const mergedSummary = mergeHouseholdsIntoSummary(summary, householdMap);
+    writes.push(fs.writeFile(summaryPath, `${JSON.stringify(mergedSummary)}\n`, 'utf8'));
+  }
+  await Promise.all(writes);
 }
 
 async function main() {
@@ -325,10 +338,18 @@ async function main() {
 
   const codeMapItems = Array.isArray(codeMapPayload?.items) ? codeMapPayload.items : [];
   const allTargets = extractTargetsFromCodeMap(codeMapItems);
-  const matchedTargets = LIMIT > 0
-    ? allTargets.slice(START_INDEX, START_INDEX + LIMIT)
-    : allTargets.slice(START_INDEX);
   const existingEntries = Array.isArray(existingPayload?.entries) ? existingPayload.entries : [];
+  const existingCodes = new Map(existingEntries.filter(entry => entry?.kaptCode).map(entry => [String(entry.kaptCode), entry]));
+  const candidateTargets = PENDING_ONLY && !REFRESH_EXISTING
+    ? allTargets.filter(({ match }) => {
+      const existing = existingCodes.get(String(match.kaptCode));
+      return !(existing && (!FETCH_DETAIL || hasDetailFields(existing)));
+    })
+    : allTargets;
+  const matchedTargets = LIMIT > 0
+    ? candidateTargets.slice(START_INDEX, START_INDEX + LIMIT)
+    : candidateTargets.slice(START_INDEX);
+  if (PENDING_ONLY) console.log(`[apt-households] pending=${candidateTargets.length} / scope total=${allTargets.length}, this run=${matchedTargets.length}`);
   const locationResult = await backfillHouseholdLocations(
     existingEntries,
     schoolMetaPayload?.entries || [],

@@ -689,7 +689,8 @@ function getDashboardMapFilteredItems(items = []) {
   const minScore = Number(filters.minScore);
   const maxAveragePrice = Number(filters.maxAveragePrice);
   return items.filter(item => {
-    const gradeMatches = item.gradeWithheld
+    // 등급이 없는 단지(취합 중·지방)는 등급을 따로 고르지 않았을 때만 보여준다
+    const gradeMatches = item.gradeWithheld || item.isRegional
       ? selectedGrades.size === DASHBOARD_MAP_GRADE_ORDER.length
       : selectedGrades.has(item.grade);
     const score = Number(item.displayScore);
@@ -706,7 +707,7 @@ function getDashboardMapVisibleItems(items = dashboardApartmentMapState.items) {
   const regionKey = getDashboardMapRegionKey();
   return getDashboardMapFilteredItems(items).filter(item => (
     regionKey === 'capital'
-      ? item.regionKey === 'seoul' || item.regionKey === 'gyeonggi'
+      ? item.regionKey === 'seoul' || item.regionKey === 'gyeonggi' || item.isRegional
       : item.regionKey === regionKey
   ));
 }
@@ -1023,6 +1024,7 @@ function selectDashboardMapApartmentOverlays(items, bounds, level) {
 }
 
 function getDashboardMapAreaNames(item) {
+  if (item.isRegional && typeof getMapRegionalAreaNames === 'function') return getMapRegionalAreaNames(item);
   const raw = String(item.sigunguName || '');
   if (item.regionKey === 'seoul') return { city: '서울', district: raw };
   const normalized = raw.replace(/\s+/g, '');
@@ -1109,7 +1111,7 @@ function renderDashboardMapOverlays(items) {
       const names = getDashboardMapAreaNames(item);
       const enriched = { ...item, mapCity: names.city, mapDistrictKey: `${names.city}|${names.district}` };
       const key = enriched[groupKey] || '위치 확인 중';
-      const group = groups.get(key) || { label: mode === 'region' ? (key === 'seoul' ? '서울' : '경기') : mode === 'city' ? names.city : mode === 'district' ? names.district : enriched.umdName || '위치 확인 중', count: 0, lat: 0, lng: 0, members: [] };
+      const group = groups.get(key) || { label: mode === 'region' ? (key === 'seoul' ? '서울' : key === 'gyeonggi' ? '경기' : (enriched.regionLabel || key)) : mode === 'city' ? names.city : mode === 'district' ? names.district : enriched.umdName || '위치 확인 중', count: 0, lat: 0, lng: 0, members: [] };
       group.count += 1;
       group.lat += Number(enriched.location.lat);
       group.lng += Number(enriched.location.lng);
@@ -1120,6 +1122,9 @@ function renderDashboardMapOverlays(items) {
       .sort((a, b) => b.count - a.count)
       .slice(0, mode === 'neighborhood' ? 160 : 80)
       .map(group => ({ ...group, lat: group.lat / group.count, lng: group.lng / group.count }));
+    if (mode === 'region' && typeof getMapRegionalPlaceholderGroups === 'function') {
+      overlayItems = overlayItems.concat(getMapRegionalPlaceholderGroups(mapBounds));
+    }
   }
   dashboardApartmentMapState.overlays = overlayItems.map(item => {
     const overlay = createDashboardMapOverlay(kakao, item, mode);
@@ -1128,6 +1133,7 @@ function renderDashboardMapOverlays(items) {
   });
   renderDashboardRailLayer();
   renderDashboardPriceFlowLayer();
+  if (typeof ensureMapRegionalForMap === 'function') ensureMapRegionalForMap(map);
 }
 
 function renderDashboardApartmentMap(items) {
@@ -1194,15 +1200,17 @@ function openDashboardMapApartment(item) {
     <button class="db-map-sheet-close" type="button" onclick="closeDashboardMapApartment()" aria-label="단지 정보 닫기">×</button>
     <div class="db-map-sheet-heading">
       <div><span class="db-map-sheet-eyebrow">단지 정보</span><strong>${escapeHtml(item.aptName || '단지명 확인 중')}</strong>${typeof buildFavoriteButtonHtml === 'function' ? buildFavoriteButtonHtml(item, 'is-inline') : ''}</div>
-      <b class="${item.gradeWithheld ? 'is-pending' : ''}">${item.gradeWithheld ? '데이터 취합 중' : `${escapeHtml(item.grade || '등급 미산정')}${Number(item.displayScore) ? ` <em>${Number(item.displayScore)}점</em>` : ''}`}</b>
+      ${item.isRegional ? '' : `<b class="${item.gradeWithheld ? 'is-pending' : ''}">${item.gradeWithheld ? '데이터 취합 중' : `${escapeHtml(item.grade || '등급 미산정')}${Number(item.displayScore) ? ` <em>${Number(item.displayScore)}점</em>` : ''}`}</b>`}
     </div>
     <div class="db-map-sheet-meta">
-      <span>${escapeHtml([item.sigunguName, item.umdName].filter(Boolean).join(' '))}</span>
-      <span>${Number(item.householdCount || 0).toLocaleString()}세대</span>
+      <span>${escapeHtml([item.isRegional ? item.regionLabel : '', item.sigunguName, item.umdName].filter(Boolean).join(' '))}</span>
+      ${Number(item.householdCount) > 0 ? `<span>${Number(item.householdCount).toLocaleString()}세대</span>` : ''}
       <span>최근 ${price} · ${escapeHtml(latestDate)}</span>
     </div>
     ${typeof buildMapApartmentSheetExtraHtml === 'function' ? buildMapApartmentSheetExtraHtml(item) : ''}
-    <button class="db-map-sheet-action" type="button" onclick="openDashboardMapApartmentDetail('${escapeHtml(item.kaptCode || '')}')">입지 분석 보기 <span>→</span></button>
+    ${item.isRegional
+      ? '<p class="db-map-sheet-regional-note">입지 등급과 입지 분석은 서울·경기만 제공해요. 이 지역은 실거래가와 정책대출만 볼 수 있어요.</p>'
+      : `<button class="db-map-sheet-action" type="button" onclick="openDashboardMapApartmentDetail('${escapeHtml(item.kaptCode || '')}')">입지 분석 보기 <span>→</span></button>`}
   `;
   sheet.classList.add('is-visible');
 }

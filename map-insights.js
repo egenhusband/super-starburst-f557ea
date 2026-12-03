@@ -102,21 +102,21 @@ function getMapPolicySizeOption(key = mapPolicySizeKey) {
 }
 
 // 한 평형(가격·면적)으로 받을 수 있는 가장 유리한 정책대출 단계
-function getMapPolicyTierFor(priceManwon, sqm) {
+function getMapPolicyTierFor(priceManwon, sqm, areaLimit = MAP_POLICY_AREA_LIMIT_SQM) {
   const price = Number(priceManwon);
   if (!Number.isFinite(price) || price <= 0) return null;
-  const small = !Number.isFinite(sqm) || sqm <= MAP_POLICY_AREA_LIMIT_SQM; // 면적 정보 없으면 가격만 본다
+  const small = !Number.isFinite(sqm) || sqm <= areaLimit; // 면적 정보 없으면 가격만 본다
   const byKey = key => MAP_POLICY_TIERS.find(tier => tier.key === key);
   if (small && price <= 50000) return { tier: byKey('didimdol'), note: '' };
   if (price <= 60000) {
     return small
       ? { tier: byKey('bogeum'), note: '' }
-      : { tier: byKey('bogeum'), note: '85㎡ 초과라 보금자리론만 돼요', products: '보금자리론만 가능해요. 디딤돌·신생아 특례는 전용 85㎡ 이하만 돼요' };
+      : { tier: byKey('bogeum'), note: `${areaLimit}㎡ 초과라 보금자리론만 돼요`, products: `보금자리론만 가능해요. 디딤돌·신생아 특례는 전용 ${areaLimit}㎡ 이하만 돼요` };
   }
   if (price <= 90000) {
     return small
       ? { tier: byKey('newborn'), note: '' }
-      : { tier: byKey('bank'), note: '85㎡ 초과라 신생아 특례 불가', products: '6억이 넘고 전용 85㎡도 넘어서 정책대출은 어렵고 시중은행 주담대만 가능해요' };
+      : { tier: byKey('bank'), note: `${areaLimit}㎡ 초과라 신생아 특례 불가`, products: `6억이 넘고 전용 ${areaLimit}㎡도 넘어서 정책대출은 어렵고 시중은행 주담대만 가능해요` };
   }
   return { tier: byKey('bank'), note: '' };
 }
@@ -127,19 +127,25 @@ function getMapTierRank(tier) {
 }
 
 // 단지의 평형별 판정 목록 (면적 오름차순)
+// 수도권 밖 도시지역이 아닌 읍·면은 디딤돌·신생아 면적 기준이 100㎡
+function getMapPolicyAreaLimit(item) {
+  return item?.ruralTown ? 100 : MAP_POLICY_AREA_LIMIT_SQM;
+}
+
 function getMapPolicyAreaRows(item) {
   const areas = Array.isArray(item?.areas) ? item.areas : [];
+  const areaLimit = getMapPolicyAreaLimit(item);
   const rows = areas.map(area => {
     const price = Number(area?.latestPrice) > 0 ? Number(area.latestPrice) : Number(area?.avgPrice);
     const sqm = getMapAreaSqm(area?.area);
-    const judged = getMapPolicyTierFor(price, sqm);
+    const judged = getMapPolicyTierFor(price, sqm, areaLimit);
     if (!judged) return null;
     return { area: area.area || '', sqm, price, date: area.latestDate || '', ...judged };
   }).filter(Boolean);
   if (!rows.length) {
     const fallback = Number(item?.latestTradePrice);
     const sqm = Number(item?.avgTradeArea) || null;
-    const judged = getMapPolicyTierFor(fallback, sqm);
+    const judged = getMapPolicyTierFor(fallback, sqm, areaLimit);
     if (judged) rows.push({ area: sqm ? `${Math.round(sqm)}㎡` : '', sqm, price: fallback, date: item?.latestDealDate || '', ...judged });
   }
   return rows.sort((a, b) => (a.sqm ?? 0) - (b.sqm ?? 0));
@@ -181,8 +187,9 @@ function filterMapAreasBySize(areas) {
   });
 }
 
-// 수도권(서울·경기) 시중 주담대 최대 한도 — 10·15 대책
-function getMapBankLoanCapText(priceManwon) {
+// 수도권 시중 주담대 최대 한도 — 10·15 대책. 지방(비규제)은 금액 상한 없이 LTV 70%
+function getMapBankLoanCapText(priceManwon, item) {
+  if (item?.isRegional && !item.capitalArea) return '시중 주담대 LTV 70% (금액 상한 없음)';
   const eok = Number(priceManwon) / 10000;
   if (!Number.isFinite(eok) || eok <= 0) return '';
   if (eok <= 15) return '시중 주담대 최대 6억';
@@ -284,7 +291,7 @@ function buildMapPolicySheetHtml(item) {
   const sizeOption = getMapPolicySizeOption();
   const body = rows.map(row => {
     const inSize = !sizeOption.test || (Number.isFinite(row.sqm) && sizeOption.test(row.sqm));
-    const note = row.note || (row.tier.key === 'bank' ? getMapBankLoanCapText(row.price) : '');
+    const note = row.note || (row.tier.key === 'bank' ? getMapBankLoanCapText(row.price, item) : '');
     return `
       <li class="${inSize ? '' : 'is-muted'}" style="--policy-tier-color:${row.tier.color}">
         <span class="db-map-sheet-policy-area">${mapInsightsEscape(row.area || '면적 미상')}</span>

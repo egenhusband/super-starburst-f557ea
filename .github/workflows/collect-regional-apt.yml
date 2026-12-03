@@ -1,0 +1,77 @@
+name: Collect regional apartment locations
+
+# 수도권 밖 단지의 세대수·좌표를 하루 한 묶음씩 이어서 수집하고 지방 지도 파일을 만든다.
+# 이미 받은 단지는 건너뛰므로, 다 모이면 매일 실행해도 새 단지만 처리한다.
+on:
+  schedule:
+    # 매일 03:17 KST
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: '이번 실행에서 새로 받을 단지 수'
+        required: false
+        default: '8000'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apt-data-main
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch regional apartment basis info (households)
+        run: node scripts/update-apt-households.js
+        env:
+          MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+          APT_HOUSEHOLDS_SCOPE: noncapital
+          APT_HOUSEHOLDS_OUTPUT: data/apt-households-regional.json
+          APT_HOUSEHOLDS_MERGE_SUMMARY: '0'
+          APT_HOUSEHOLDS_PENDING_ONLY: '1'
+          APT_HOUSEHOLDS_PRICED_ONLY: '1'
+          APT_HOUSEHOLDS_FETCH_DETAIL: '0'
+          APT_HOUSEHOLDS_LIMIT: ${{ github.event.inputs.limit || '8000' }}
+          APT_HOUSEHOLDS_CHECKPOINT_EVERY: '200'
+          APT_HOUSEHOLDS_LOG_EVERY: '500'
+
+      - name: Fill regional apartment locations
+        run: node scripts/update-apt-households.js
+        env:
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+          APT_HOUSEHOLDS_SCOPE: noncapital
+          APT_HOUSEHOLDS_OUTPUT: data/apt-households-regional.json
+          APT_HOUSEHOLDS_MERGE_SUMMARY: '0'
+          APT_HOUSEHOLDS_PRICED_ONLY: '1'
+          APT_HOUSEHOLDS_LOCATION_ONLY: '1'
+
+      - name: Build regional map files
+        run: node scripts/update-apt-regional-map.js
+
+      - name: Commit regional data
+        run: |
+          if git diff --quiet -- data/apt-households-regional.json data/apt-map-regional && [ -z "$(git ls-files --others --exclude-standard data/apt-households-regional.json data/apt-map-regional)" ]; then
+            echo "No regional data changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/apt-households-regional.json data/apt-map-regional
+          git commit -m "Update regional apartment map data"
+          git pull --rebase origin main
+          git push origin HEAD:main
