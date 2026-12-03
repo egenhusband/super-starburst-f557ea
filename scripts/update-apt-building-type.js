@@ -16,7 +16,7 @@ const path = require('path');
 try { require('./lib/load-env-local').loadEnvLocal(process.cwd()); } catch (e) { /* optional */ }
 
 const KEY = process.env.MOLIT_API_KEY || process.env.MOLIT_HOUSING_API_KEY;
-const BASIS_URL = 'https://apis.data.go.kr/1613000/AptBasisInfoServiceV4/getAphusBassInfoV4';
+const BASIS_URL = 'https://apis.data.go.kr/1613000/AptBasisInfoServiceV5/getAphusBassInfoV5';
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const OUTPUT_PATH = path.join(DATA_DIR, 'apt-building-type.json');
 

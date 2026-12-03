@@ -10,8 +10,9 @@ loadEnvLocal(process.cwd());
 
 const KEY = process.env.MOLIT_HOUSING_API_KEY || process.env.MOLIT_API_KEY;
 const KAKAO_KEY = process.env.KAKAO_REST_API_KEY || process.env.KAKAO_API_KEY || process.env.KAKAO_MAP_REST_KEY;
-const BASIS_URL = 'https://apis.data.go.kr/1613000/AptBasisInfoServiceV4/getAphusBassInfoV4';
-const DETAIL_URL = 'https://apis.data.go.kr/1613000/AptBasisInfoServiceV4/getAphusDtlInfoV4';
+// 2026-08 공공데이터포털에서 V4가 폐기되고 V5로 바뀜 (V4 호출 시 NO_OPENAPI_SERVICE_ERROR)
+const BASIS_URL = process.env.APT_BASIS_URL || 'https://apis.data.go.kr/1613000/AptBasisInfoServiceV5/getAphusBassInfoV5';
+const DETAIL_URL = process.env.APT_DETAIL_URL || 'https://apis.data.go.kr/1613000/AptBasisInfoServiceV5/getAphusDtlInfoV5';
 const CODE_MAP_PATH = process.env.APT_CODE_MAP_OUTPUT || path.join('data', 'apt-code-map.json');
 const SUMMARY_PATH = path.join('data', 'apt-trades-summary.json');
 const OUTPUT_PATH = process.env.APT_HOUSEHOLDS_OUTPUT || path.join('data', 'apt-households.json');
@@ -434,6 +435,10 @@ async function main() {
       console.warn(
         `[apt-households] skip ${target.sigunguName} ${target.umdName} ${target.aptName}: ${error.message}`,
       );
+      // 처음부터 연속으로 실패하면(서비스 주소·키 문제) 몇 시간 헛돌지 않고 바로 멈춘다
+      if (fetchedCount === 0 && failedTargets.length >= 25) {
+        throw new Error(`첫 ${failedTargets.length}건이 모두 실패해 중단합니다. 마지막 오류: ${error.message.slice(0, 160)}`);
+      }
     }
 
     const processed = index + 1;
