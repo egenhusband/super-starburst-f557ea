@@ -421,6 +421,10 @@ async function main() {
         }
         fetchedCount += 1;
       } else {
+        if (!globalThis.__loggedEmptyPayload) {
+          globalThis.__loggedEmptyPayload = true;
+          console.warn(`[apt-households] 빈 응답 예시 (${match.kaptCode}): ${JSON.stringify(basisPayload).slice(0, 400)}`);
+        }
         failedTargets.push({
           kaptCode: match.kaptCode,
           aptName: target.aptName,
