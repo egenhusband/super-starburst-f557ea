@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2026-12-05T07:03:34.835Z",
+  "generatedAt": "2026-12-05T07:14:26.790Z",
   "gradeProvided": false
  },
  "regions": [
@@ -8,12 +8,12 @@
    "key": "busan",
    "label": "부산",
    "capitalArea": false,
-   "count": 274,
+   "count": 305,
    "bbox": [
     129.010293,
     35.068534,
     129.113754,
-    35.213481
+    35.22257
    ],
    "file": "busan.json"
   }
