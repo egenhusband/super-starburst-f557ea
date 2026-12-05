@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2026-12-05T09:00:52.743Z",
+  "generatedAt": "2026-12-05T09:04:04.776Z",
   "gradeProvided": false
  },
  "regions": [
@@ -83,6 +83,19 @@
    "file": "gangwon.json"
   },
   {
+   "key": "jeonbuk",
+   "label": "전북",
+   "capitalArea": false,
+   "count": 589,
+   "bbox": [
+    126.52839,
+    35.371199,
+    127.654055,
+    36.076286
+   ],
+   "file": "jeonbuk.json"
+  },
+  {
    "key": "incheon",
    "label": "인천",
    "capitalArea": true,
@@ -120,19 +133,6 @@
     36.454406
    ],
    "file": "daejeon.json"
-  },
-  {
-   "key": "jeonbuk",
-   "label": "전북",
-   "capitalArea": false,
-   "count": 427,
-   "bbox": [
-    126.565512,
-    35.781998,
-    127.178956,
-    35.996726
-   ],
-   "file": "jeonbuk.json"
   },
   {
    "key": "ulsan",
