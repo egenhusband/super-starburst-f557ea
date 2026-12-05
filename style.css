@@ -8595,3 +8595,14 @@ body.result-conclusion-in-view .result-floating-summary {
 .db-map-area-overlay.is-cluster strong { font-size: 12px; }
 /* 지방 단지 시트 안내 */
 .db-map-sheet-regional-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-3); color: var(--label3); font-size: 11px; line-height: 1.5; }
+/* 결제 시트: 래피드 구매 버튼 → 이미 구매한 사람 영역 */
+.pay-external { display: inline-block; margin-left: 2px; font-size: 14px; opacity: .85; transform: translateY(-1px); }
+.pay-purchase-hint { margin: -2px 0 14px; text-align: center; color: var(--label3); font-size: 11px; line-height: 1.4; }
+.pay-owned { padding-top: 14px; border-top: 1px solid var(--separator); }
+.pay-owned-label { margin-bottom: 8px; color: var(--label2); font-size: 12px; font-weight: 700; }
+.pay-owned .btn-kakao-auto-enter { margin-top: 8px; }
+.pay-purchase-hint, .pay-owned-label { opacity: 0; transform: translateY(10px); }
+.pay-overlay.open .pay-purchase-hint, .pay-overlay.open .pay-owned-label { animation: paySheetInnerFade 260ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; animation-delay: 0.34s; }
+.pay-overlay.open .btn-pay-go { animation-delay: 0.24s; }
+.pay-overlay.open .pay-pw-input-wrap { animation-delay: 0.38s; }
+.pay-overlay.open .btn-kakao-auto-enter { animation-delay: 0.42s; }
