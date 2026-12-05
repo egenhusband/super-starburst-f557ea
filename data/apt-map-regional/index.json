@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2026-12-05T08:22:54.844Z",
+  "generatedAt": "2026-12-05T08:31:36.752Z",
   "gradeProvided": false
  },
  "regions": [
@@ -21,14 +21,66 @@
    "key": "daegu",
    "label": "대구",
    "capitalArea": false,
-   "count": 679,
+   "count": 860,
    "bbox": [
-    128.475247,
-    35.806216,
+    128.40804,
+    35.654284,
     128.753006,
     35.954586
    ],
    "file": "daegu.json"
+  },
+  {
+   "key": "incheon",
+   "label": "인천",
+   "capitalArea": true,
+   "count": 529,
+   "bbox": [
+    126.482058,
+    37.370117,
+    126.758723,
+    37.741843
+   ],
+   "file": "incheon.json"
+  },
+  {
+   "key": "daejeon",
+   "label": "대전",
+   "capitalArea": false,
+   "count": 431,
+   "bbox": [
+    127.300262,
+    35.876682,
+    128.56957,
+    36.454406
+   ],
+   "file": "daejeon.json"
+  },
+  {
+   "key": "ulsan",
+   "label": "울산",
+   "capitalArea": false,
+   "count": 284,
+   "bbox": [
+    129.25263,
+    35.482259,
+    129.432059,
+    35.648985
+   ],
+   "file": "ulsan.json"
+  },
+  {
+   "key": "gwangju",
+   "label": "광주",
+   "capitalArea": false,
+   "count": 46,
+   "bbox": [
+    126.791513,
+    35.116789,
+    126.938625,
+    35.22194
+   ],
+   "file": "gwangju.json"
   }
  ]
 }
