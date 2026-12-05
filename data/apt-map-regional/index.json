@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2026-12-05T08:40:48.973Z",
+  "generatedAt": "2026-12-05T08:50:35.418Z",
   "gradeProvided": false
  },
  "regions": [
@@ -31,12 +31,38 @@
    "file": "daegu.json"
   },
   {
+   "key": "gyeongbuk",
+   "label": "경북",
+   "capitalArea": false,
+   "count": 707,
+   "bbox": [
+    128.074729,
+    35.647833,
+    129.549937,
+    37.064006
+   ],
+   "file": "gyeongbuk.json"
+  },
+  {
+   "key": "gyeongnam",
+   "label": "경남",
+   "capitalArea": false,
+   "count": 685,
+   "bbox": [
+    128.039084,
+    34.82205,
+    128.924651,
+    35.506562
+   ],
+   "file": "gyeongnam.json"
+  },
+  {
    "key": "chungnam",
    "label": "충남",
    "capitalArea": false,
-   "count": 632,
+   "count": 675,
    "bbox": [
-    126.420337,
+    126.154421,
     36.009028,
     127.495801,
     37.010713
@@ -120,6 +146,19 @@
     35.22194
    ],
    "file": "gwangju.json"
+  },
+  {
+   "key": "jeonnam",
+   "label": "전남",
+   "capitalArea": false,
+   "count": 18,
+   "bbox": [
+    126.399577,
+    34.637222,
+    127.727594,
+    34.992058
+   ],
+   "file": "jeonnam.json"
   }
  ]
 }
