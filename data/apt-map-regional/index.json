@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2026-12-05T07:14:26.790Z",
+  "generatedAt": "2026-12-05T08:22:54.844Z",
   "gradeProvided": false
  },
  "regions": [
@@ -8,14 +8,27 @@
    "key": "busan",
    "label": "부산",
    "capitalArea": false,
-   "count": 305,
+   "count": 1104,
    "bbox": [
-    129.010293,
-    35.068534,
-    129.113754,
-    35.22257
+    128.831833,
+    35.048786,
+    129.237806,
+    35.337245
    ],
    "file": "busan.json"
+  },
+  {
+   "key": "daegu",
+   "label": "대구",
+   "capitalArea": false,
+   "count": 679,
+   "bbox": [
+    128.475247,
+    35.806216,
+    128.753006,
+    35.954586
+   ],
+   "file": "daegu.json"
   }
  ]
 }
