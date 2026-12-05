@@ -59,7 +59,8 @@ jobs:
             APT_HOUSEHOLDS_PENDING_ONLY=1 APT_HOUSEHOLDS_LIMIT=$CHUNK node scripts/update-apt-households.js > /tmp/chunk.log 2>&1
             basis_code=$?
             set -e
-            tail -5 /tmp/chunk.log
+            grep -E "빈 응답|resultCode|한도|skip " /tmp/chunk.log | head -5 || true
+            tail -3 /tmp/chunk.log
             if [ "$basis_code" != "0" ] && [ "$basis_code" != "3" ]; then cat /tmp/chunk.log | tail -20; exit "$basis_code"; fi
             # 2) 좌표
             APT_HOUSEHOLDS_LOCATION_ONLY=1 node scripts/update-apt-households.js | tail -2
