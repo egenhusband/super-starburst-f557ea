@@ -60,8 +60,9 @@ async function fetchJson(url, attempt = 1) {
     throw new Error(`AptBasisInfoService failed: ${response.status} ${text.slice(0, 200)}`);
   }
 
+  let parsed;
   try {
-    return JSON.parse(text);
+    parsed = JSON.parse(text);
   } catch (error) {
     if (attempt < 3) {
       await sleep(300 * attempt);
@@ -69,6 +70,20 @@ async function fetchJson(url, attempt = 1) {
     }
     throw new Error(`AptBasisInfoService returned non-JSON: ${text.slice(0, 200)}`);
   }
+
+  // 공공데이터 게이트웨이 오류는 HTTP 200 + OpenAPI_ServiceResponse로 온다
+  const gateway = parsed?.OpenAPI_ServiceResponse?.cmmMsgHeader;
+  if (gateway) {
+    const code = String(gateway.returnReasonCode || '');
+    if (code === '22') throw new Error(`AptBasisInfoService resultCode 22 LIMITED_NUMBER_OF_SERVICE_REQUESTS`);
+    // 04(HTTP_ERROR) 등 일시 오류: 잠깐 쉬었다가 다시 (최대 6번, 3·6·12·24·48초)
+    if (attempt < 6) {
+      await sleep(3000 * 2 ** (attempt - 1));
+      return fetchJson(url, attempt + 1);
+    }
+    throw new Error(`AptBasisInfoService gateway ${code} ${gateway.errMsg || ''}`);
+  }
+  return parsed;
 }
 
 async function fetchKakaoAddress(address, attempt = 1) {

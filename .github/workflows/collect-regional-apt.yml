@@ -45,6 +45,7 @@ jobs:
           APT_HOUSEHOLDS_PRICED_ONLY: '1'
           APT_HOUSEHOLDS_FETCH_DETAIL: '0'
           APT_HOUSEHOLDS_CHECKPOINT_EVERY: '200'
+          APT_HOUSEHOLDS_DELAY_MS: '400'
           APT_HOUSEHOLDS_LOG_EVERY: '250'
           TOTAL_LIMIT: ${{ github.event.inputs.limit || '8000' }}
           CHUNK: '1500'
