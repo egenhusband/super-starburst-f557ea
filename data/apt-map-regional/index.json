@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2026-12-05T08:31:36.752Z",
+  "generatedAt": "2026-12-05T08:40:48.973Z",
   "gradeProvided": false
  },
  "regions": [
@@ -31,6 +31,19 @@
    "file": "daegu.json"
   },
   {
+   "key": "chungnam",
+   "label": "충남",
+   "capitalArea": false,
+   "count": 632,
+   "bbox": [
+    126.420337,
+    36.009028,
+    127.495801,
+    37.010713
+   ],
+   "file": "chungnam.json"
+  },
+  {
    "key": "incheon",
    "label": "인천",
    "capitalArea": true,
@@ -42,6 +55,19 @@
     37.741843
    ],
    "file": "incheon.json"
+  },
+  {
+   "key": "chungbuk",
+   "label": "충북",
+   "capitalArea": false,
+   "count": 528,
+   "bbox": [
+    127.305124,
+    36.168931,
+    128.365858,
+    37.160891
+   ],
+   "file": "chungbuk.json"
   },
   {
    "key": "daejeon",
@@ -60,14 +86,27 @@
    "key": "ulsan",
    "label": "울산",
    "capitalArea": false,
-   "count": 284,
+   "count": 419,
    "bbox": [
-    129.25263,
-    35.482259,
-    129.432059,
-    35.648985
+    129.103728,
+    35.387102,
+    129.447761,
+    35.665795
    ],
    "file": "ulsan.json"
+  },
+  {
+   "key": "sejong",
+   "label": "세종",
+   "capitalArea": false,
+   "count": 149,
+   "bbox": [
+    127.151983,
+    36.462794,
+    127.365654,
+    36.697801
+   ],
+   "file": "sejong.json"
   },
   {
    "key": "gwangju",
