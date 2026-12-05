@@ -57,10 +57,10 @@ jobs:
           while [ "$done_count" -lt "$TOTAL_LIMIT" ] && [ "$(date +%s)" -lt "$deadline" ]; do
             # 1) 세대수·주소 (남은 단지만)
             set +e
-            APT_HOUSEHOLDS_PENDING_ONLY=1 APT_HOUSEHOLDS_LIMIT=$CHUNK node scripts/update-apt-households.js > /tmp/chunk.log 2>&1
+            APT_HOUSEHOLDS_SKIP_BASIS=1 APT_HOUSEHOLDS_PENDING_ONLY=1 APT_HOUSEHOLDS_LIMIT=$CHUNK node scripts/update-apt-households.js > /tmp/chunk.log 2>&1
             basis_code=$?
             set -e
-            grep -E "빈 응답|resultCode|한도|skip " /tmp/chunk.log | head -5 || true
+            grep -E "pending=|Backfilled|빈 응답|한도|skip " /tmp/chunk.log | head -5 || true
             tail -3 /tmp/chunk.log
             if [ "$basis_code" != "0" ] && [ "$basis_code" != "3" ]; then cat /tmp/chunk.log | tail -20; exit "$basis_code"; fi
             # 2) 좌표

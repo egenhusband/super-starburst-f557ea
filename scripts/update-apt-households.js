@@ -33,6 +33,8 @@ const MERGE_SUMMARY = process.env.APT_HOUSEHOLDS_MERGE_SUMMARY !== '0';
 const PENDING_ONLY = process.env.APT_HOUSEHOLDS_PENDING_ONLY === '1';
 // 실거래가 파일이 있는 단지만 (지도에 올릴 수 있는 단지만 수집해 호출 수를 줄인다)
 const PRICED_ONLY = process.env.APT_HOUSEHOLDS_PRICED_ONLY === '1';
+// 공공데이터 기본정보 API 없이 단지 목록(시군구·동·단지명)만으로 좌표를 받는다 (세대수·도로명주소는 비움)
+const SKIP_BASIS = process.env.APT_HOUSEHOLDS_SKIP_BASIS === '1';
 const ADDRESS_SEARCH_URL = 'https://dapi.kakao.com/v2/local/search/address.json';
 const KEYWORD_SEARCH_URL = 'https://dapi.kakao.com/v2/local/search/keyword.json';
 
@@ -337,7 +339,7 @@ async function writeCheckpoint({
 }
 
 async function main() {
-  if (!LOCATION_ONLY && !KEY) throw new Error('MOLIT_API_KEY or MOLIT_HOUSING_API_KEY is required.');
+  if (!LOCATION_ONLY && !SKIP_BASIS && !KEY) throw new Error('MOLIT_API_KEY or MOLIT_HOUSING_API_KEY is required.');
   if (!KAKAO_KEY) throw new Error('KAKAO_REST_API_KEY or KAKAO_API_KEY is required for apartment locations.');
 
   const root = process.cwd();
@@ -366,6 +368,15 @@ async function main() {
     ? candidateTargets.slice(START_INDEX, START_INDEX + LIMIT)
     : candidateTargets.slice(START_INDEX);
   if (PENDING_ONLY) console.log(`[apt-households] pending=${candidateTargets.length} / scope total=${allTargets.length}, this run=${matchedTargets.length}`);
+  if (SKIP_BASIS) {
+    // 아직 없는 단지를 단지 목록 정보로만 추가 (이번 실행 LIMIT만큼)
+    matchedTargets.forEach(({ target }) => {
+      if (existingCodes.has(String(target.kaptCode))) return;
+      const entry = { ...target, source: 'codemap' };
+      existingEntries.push(entry);
+      existingCodes.set(String(target.kaptCode), entry);
+    });
+  }
   const locationResult = await backfillHouseholdLocations(
     existingEntries,
     schoolMetaPayload?.entries || [],
@@ -386,7 +397,7 @@ async function main() {
 
   let fetchedCount = 0;
   const failedTargets = [];
-  if (LOCATION_ONLY) {
+  if (LOCATION_ONLY || SKIP_BASIS) {
     await writeCheckpoint({
       outputPath,
       summaryPath,
