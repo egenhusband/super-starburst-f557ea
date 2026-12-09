@@ -752,6 +752,13 @@
 
     if (selectedLoanType === 'bank') {
       showBankLoanScreen();
+      if (options.regionKey) {
+        const regionSelect = document.getElementById('bankRegionSelect');
+        if (regionSelect && [...regionSelect.options].some(option => option.value === options.regionKey)) {
+          regionSelect.value = options.regionKey;
+          selectRegionDetail(options.regionKey);
+        }
+      }
       const bankPriceInput = document.getElementById('bankPrice');
       if (bankPriceInput && Number.isFinite(price) && price > 0) {
         bankPriceInput.value = String(price);

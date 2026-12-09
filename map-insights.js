@@ -214,7 +214,7 @@ function setDashboardPolicySize(key) {
 }
 
 function getMapPolicyLegendNote() {
-  if (mapPolicySizeKey === 'all') return '평형 중 가장 유리한 대출 기준 · 점선 테두리는 평형마다 달라요';
+  if (mapPolicySizeKey === 'all') return '평형 중 가장 유리한 대출 기준 · 두 색 테두리는 평형마다 달라요';
   return `${getMapPolicySizeOption().label} 최근 실거래가 기준 · 이 평형이 없는 단지는 흐리게`;
 }
 
@@ -285,24 +285,84 @@ function buildMapAreaOverlayExtraHtml(group) {
 }
 
 // 단지 시트(하단)의 평형별 정책대출 표
+// 시트에서 고른 평형 (단지별로 기억). 없으면 선택한 평형대 안에서 가장 유리한 평형
+const mapPolicySheetSelection = new Map();
+let mapPolicySheetItem = null;
+
+function getMapPolicySelectedRow(item, rows) {
+  const saved = mapPolicySheetSelection.get(String(item?.kaptCode));
+  const found = saved && rows.find(row => row.area === saved);
+  if (found) return found;
+  const basis = getMapPolicyBasis(item);
+  return rows.find(row => row.area === basis?.area) || rows[0];
+}
+
+function selectMapPolicySheetArea(area) {
+  if (!mapPolicySheetItem) return;
+  mapPolicySheetSelection.set(String(mapPolicySheetItem.kaptCode), area);
+  const block = document.querySelector('.db-map-sheet-policy');
+  if (block) block.outerHTML = buildMapPolicySheetHtml(mapPolicySheetItem);
+}
+
+// 대출 계산기 지역 선택값 추정 (사용자가 계산기에서 바꿀 수 있음)
+function guessBankRegionKey(item) {
+  const sgg = String(item?.sigunguName || '');
+  const key = item?.regionKey;
+  if (key === 'seoul') return 'reg_seoul';
+  if (key === 'gyeonggi') {
+    const rules = [
+      [/과천/, 'reg_gwacheon'], [/광명/, 'reg_gwangmyeong'], [/성남/, 'reg_seongnam'],
+      [/수원.*(영통|장안|팔달)/, 'reg_suwon'], [/안양.*동안/, 'reg_anyang'], [/안양.*만안/, 'metro_anyang_manan'],
+      [/용인.*수지/, 'reg_yongin'], [/용인.*기흥/, 'reg_yongin_giheung'], [/구리/, 'reg_guri'], [/의왕/, 'reg_uiwang'], [/하남/, 'reg_hanam'],
+      [/시흥/, 'siheung_etc'], [/남양주/, 'namyangju_etc'], [/(안산|광주시|파주|이천|평택)/, 'gyeonggi_city'],
+    ];
+    const hit = rules.find(([re]) => re.test(sgg));
+    return hit ? hit[1] : 'metro_city';
+  }
+  if (key === 'incheon') return /(강화|옹진)/.test(sgg) ? 'incheon_gangwha' : 'incheon_etc';
+  if (['busan', 'daegu', 'gwangju', 'daejeon', 'ulsan'].includes(key)) return /군$/.test(sgg.split(' ')[0]) ? 'metro_gun' : 'metro_etc';
+  if (key === 'sejong') return 'metro_city';
+  return item?.isRegional ? 'other' : '';
+}
+
+function startLoanCalcFromMapSheet(loanType) {
+  const item = mapPolicySheetItem;
+  if (!item || typeof startCalculatorFromApartment !== 'function') return;
+  const row = getMapPolicySelectedRow(item, getMapPolicyAreaRows(item));
+  if (!row) return;
+  startCalculatorFromApartment({ loanType, price: Math.round(row.price), regionKey: guessBankRegionKey(item) });
+}
+
 function buildMapPolicySheetHtml(item) {
   const rows = getMapPolicyAreaRows(item);
   if (!rows.length) return '';
+  mapPolicySheetItem = item;
   const sizeOption = getMapPolicySizeOption();
+  const selected = getMapPolicySelectedRow(item, rows);
   const body = rows.map(row => {
     const inSize = !sizeOption.test || (Number.isFinite(row.sqm) && sizeOption.test(row.sqm));
     const note = row.note || (row.tier.key === 'bank' ? getMapBankLoanCapText(row.price, item) : '');
+    const isSelected = row === selected;
     return `
-      <li class="${inSize ? '' : 'is-muted'}" style="--policy-tier-color:${row.tier.color}">
-        <span class="db-map-sheet-policy-area">${mapInsightsEscape(row.area || '면적 미상')}</span>
-        <span class="db-map-sheet-policy-price">${mapInsightsFormatEok(row.price)}</span>
-        <span class="db-map-sheet-policy-tier"><i></i>${mapInsightsEscape(row.tier.label)}${note ? `<small>${mapInsightsEscape(note)}</small>` : ''}</span>
+      <li class="${inSize ? '' : 'is-muted'}${isSelected ? ' is-selected' : ''}" style="--policy-tier-color:${row.tier.color}">
+        <button type="button" aria-pressed="${isSelected}" onclick="selectMapPolicySheetArea('${mapInsightsEscape(row.area)}')">
+          <span class="db-map-sheet-policy-area">${mapInsightsEscape(row.area || '면적 미상')}</span>
+          <span class="db-map-sheet-policy-price">${mapInsightsFormatEok(row.price)}</span>
+          <span class="db-map-sheet-policy-tier"><i></i>${mapInsightsEscape(row.tier.label)}${note ? `<small>${mapInsightsEscape(note)}</small>` : ''}</span>
+        </button>
       </li>`;
   }).join('');
+  const isBank = selected?.tier?.key === 'bank';
+  const label = `${mapInsightsEscape(selected?.area || '')} ${mapInsightsFormatEok(selected?.price)}`;
+  const primary = isBank
+    ? `<button class="db-map-sheet-calc" type="button" onclick="startLoanCalcFromMapSheet('bank')">${label}으로 시중은행 대출 계산하기</button>`
+    : `<button class="db-map-sheet-calc" type="button" onclick="startLoanCalcFromMapSheet('fund')">${label}으로 정책대출 계산하기</button>
+       <button class="db-map-sheet-calc-alt" type="button" onclick="startLoanCalcFromMapSheet('bank')">시중은행으로 계산하기</button>`;
   return `
     <div class="db-map-sheet-policy">
-      <div class="db-map-sheet-policy-head"><b>평형별 정책대출</b><small>최근 실거래가 기준</small></div>
+      <div class="db-map-sheet-policy-head"><b>평형별 정책대출</b><small>평형을 눌러 골라요 · 최근 실거래가</small></div>
       <ul>${body}</ul>
+      <div class="db-map-sheet-calc-wrap">${primary}</div>
     </div>`;
 }
 

@@ -8130,7 +8130,19 @@ body.result-conclusion-in-view .result-floating-summary {
 .db-map-apartment-overlay.has-commute .db-map-area-overlay-top { color: #7dd3fc; font-weight: 760; }
 .db-map-area-overlay-policy { color: #2dd4bf !important; font-weight: 700; }
 .db-map-apartment-overlay.is-policy-mixed {
-  border-top-style: dashed;
+  position: relative;
+  border-top-color: transparent;
+}
+/* 평형마다 대출이 갈리는 단지: 위 테두리를 두 색으로 (유리한 대출 → 불리한 대출) */
+.db-map-apartment-overlay.is-policy-mixed::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 10px;
+  right: 10px;
+  height: 3px;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg, var(--policy-tier-color) 0 50%, var(--policy-tier-color-2, var(--policy-tier-color)) 50% 100%);
 }
 .db-map-apartment-overlay.is-policy-dim { opacity: .38; }
 .db-map-policy-size {
@@ -8606,3 +8618,18 @@ body.result-conclusion-in-view .result-floating-summary {
 .pay-overlay.open .btn-pay-go { animation-delay: 0.24s; }
 .pay-overlay.open .pay-pw-input-wrap { animation-delay: 0.38s; }
 .pay-overlay.open .btn-kakao-auto-enter { animation-delay: 0.42s; }
+
+/* 단지 시트: 관심 버튼은 내용 폭만큼 */
+.db-map-sheet-heading .fav-btn.is-inline { display: inline-flex; width: auto; max-width: max-content; }
+/* 단지 시트: 평형 선택 + 계산 버튼 */
+.db-map-sheet-policy li { display: block; padding: 0; }
+.db-map-sheet-policy li > button {
+  display: grid; grid-template-columns: 52px 46px minmax(0, 1fr); align-items: center; gap: 8px;
+  width: 100%; padding: 7px 6px; border: 0; border-radius: 8px; background: transparent;
+  color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+}
+.db-map-sheet-policy li.is-selected > button { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.db-map-sheet-policy li > button:focus-visible { outline: 2px solid #2dd4bf; outline-offset: 1px; }
+.db-map-sheet-calc-wrap { display: grid; gap: 6px; margin-top: 10px; }
+.db-map-sheet-calc { min-height: 42px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.db-map-sheet-calc-alt { min-height: 30px; border: 0; background: transparent; color: var(--label2); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
