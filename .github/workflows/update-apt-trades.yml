@@ -54,7 +54,8 @@ jobs:
           git add data/apt-trades-summary.json data/apt-area-prices data/apt-recommend-index.json data/apt-grade-index.json data/apt-map-regional data/apt-search-index.json
           # 배포 크레딧 절약: 일요일(UTC) 실행분만 실서버 배포, 나머지는 배포 건너뜀
           # (그 주의 시장·지방 데이터도 이 배포에 함께 실린다)
-          if [ "$(date -u +%u)" = "7" ] && [ "${{ github.event_name }}" = "schedule" ]; then
+          # GitHub 예약 실행은 몇 시간 늦게 돌 수 있어서, 실행 날짜가 아니라 "어느 예약으로 실행됐는지"로 판단한다
+          if [ "${{ github.event.schedule }}" = "0 19 * * 0" ]; then
             git commit -m "Update apartment trade data (weekly deploy)"
           else
             git commit -m "Update apartment trade data [skip netlify]"
