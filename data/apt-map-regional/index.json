@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2026-12-09T04:40:28.723Z",
+  "generatedAt": "2026-12-10T07:43:13.791Z",
   "gradeProvided": false
  },
  "regions": [
@@ -8,7 +8,7 @@
    "key": "busan",
    "label": "부산",
    "capitalArea": false,
-   "count": 1104,
+   "count": 1105,
    "bbox": [
     128.831833,
     35.048786,
@@ -73,7 +73,7 @@
    "key": "gangwon",
    "label": "강원",
    "capitalArea": false,
-   "count": 598,
+   "count": 599,
    "bbox": [
     127.222235,
     37.096439,
@@ -112,7 +112,7 @@
    "key": "chungbuk",
    "label": "충북",
    "capitalArea": false,
-   "count": 528,
+   "count": 529,
    "bbox": [
     127.305124,
     36.168931,
