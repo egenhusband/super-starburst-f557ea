@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2026-12-11T10:22:26.851Z",
+  "generatedAt": "2026-12-12T09:43:15.408Z",
   "gradeProvided": false
  },
  "regions": [
@@ -34,12 +34,12 @@
    "key": "daegu",
    "label": "대구",
    "capitalArea": false,
-   "count": 860,
+   "count": 861,
    "bbox": [
-    128.40804,
+    126.975791,
     35.654284,
     128.753006,
-    35.954586
+    37.551844
    ],
    "file": "daegu.json"
   },
