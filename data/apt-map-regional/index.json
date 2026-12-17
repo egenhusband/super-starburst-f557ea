@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2026-12-16T09:27:48.171Z",
+  "generatedAt": "2026-12-17T00:15:40.639Z",
   "gradeProvided": false
  },
  "regions": [
@@ -125,7 +125,7 @@
    "key": "daejeon",
    "label": "대전",
    "capitalArea": false,
-   "count": 431,
+   "count": 433,
    "bbox": [
     127.300262,
     35.876682,
