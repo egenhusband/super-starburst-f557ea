@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2026-12-20T22:41:26.254Z",
+  "generatedAt": "2026-12-22T00:46:06.194Z",
   "gradeProvided": false
  },
  "regions": [
@@ -34,7 +34,7 @@
    "key": "daegu",
    "label": "대구",
    "capitalArea": false,
-   "count": 861,
+   "count": 862,
    "bbox": [
     126.975791,
     35.654284,
@@ -86,7 +86,7 @@
    "key": "jeonbuk",
    "label": "전북",
    "capitalArea": false,
-   "count": 589,
+   "count": 590,
    "bbox": [
     126.52839,
     35.371199,
