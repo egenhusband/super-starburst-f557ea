@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2026-12-22T00:48:19.311Z",
+  "generatedAt": "2026-12-22T23:15:54.701Z",
   "gradeProvided": false
  },
  "regions": [
@@ -8,7 +8,7 @@
    "key": "busan",
    "label": "부산",
    "capitalArea": false,
-   "count": 1105,
+   "count": 1106,
    "bbox": [
     128.831833,
     35.048786,
@@ -47,7 +47,7 @@
    "key": "gyeongbuk",
    "label": "경북",
    "capitalArea": false,
-   "count": 707,
+   "count": 708,
    "bbox": [
     128.074729,
     35.647833,
@@ -73,7 +73,7 @@
    "key": "gangwon",
    "label": "강원",
    "capitalArea": false,
-   "count": 599,
+   "count": 600,
    "bbox": [
     127.222235,
     37.096439,
@@ -86,7 +86,7 @@
    "key": "jeonbuk",
    "label": "전북",
    "capitalArea": false,
-   "count": 590,
+   "count": 591,
    "bbox": [
     126.52839,
     35.371199,
@@ -94,6 +94,19 @@
     36.076286
    ],
    "file": "jeonbuk.json"
+  },
+  {
+   "key": "chungbuk",
+   "label": "충북",
+   "capitalArea": false,
+   "count": 530,
+   "bbox": [
+    127.305124,
+    36.168931,
+    128.365858,
+    37.160891
+   ],
+   "file": "chungbuk.json"
   },
   {
    "key": "incheon",
@@ -107,19 +120,6 @@
     37.741843
    ],
    "file": "incheon.json"
-  },
-  {
-   "key": "chungbuk",
-   "label": "충북",
-   "capitalArea": false,
-   "count": 529,
-   "bbox": [
-    127.305124,
-    36.168931,
-    128.365858,
-    37.160891
-   ],
-   "file": "chungbuk.json"
   },
   {
    "key": "daejeon",
