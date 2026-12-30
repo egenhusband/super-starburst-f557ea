@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2026-12-30T00:53:34.129Z",
+  "generatedAt": "2026-12-30T23:43:21.506Z",
   "gradeProvided": false
  },
  "regions": [
@@ -164,7 +164,7 @@
    "key": "jeju",
    "label": "제주",
    "capitalArea": false,
-   "count": 79,
+   "count": 80,
    "bbox": [
     126.405144,
     33.250694,
