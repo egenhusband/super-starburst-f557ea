@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generatedAt": "2027-01-01T00:38:35.612Z",
+  "generatedAt": "2027-01-01T23:49:47.882Z",
   "gradeProvided": false
  },
  "regions": [
@@ -47,7 +47,7 @@
    "key": "gyeongbuk",
    "label": "경북",
    "capitalArea": false,
-   "count": 708,
+   "count": 709,
    "bbox": [
     128.074729,
     35.647833,
@@ -86,7 +86,7 @@
    "key": "jeonbuk",
    "label": "전북",
    "capitalArea": false,
-   "count": 591,
+   "count": 592,
    "bbox": [
     126.52839,
     35.371199,
@@ -177,7 +177,7 @@
    "key": "gwangju",
    "label": "광주",
    "capitalArea": false,
-   "count": 46,
+   "count": 47,
    "bbox": [
     126.791513,
     35.116789,
